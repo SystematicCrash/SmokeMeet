@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace 'com.meetsmoke.app'
+    namespace 'com.smokemeet.app'
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.meetsmoke.app"
+        applicationId "com.smokemeet.app"
         minSdk 24
         targetSdk 36
         versionCode 1

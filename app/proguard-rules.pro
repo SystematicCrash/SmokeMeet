@@ -1,1 +1,1 @@
-# MeetSmoke ProGuard rules
+# SmokeMeet ProGuard rules

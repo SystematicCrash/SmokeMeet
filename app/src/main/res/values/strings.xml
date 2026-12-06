@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">MeetSmoke</string>
+    <string name="app_name">SmokeMeet</string>
     <string name="welcome_subtitle">Online meetings on Android (Java &amp; Views)</string>
 </resources>

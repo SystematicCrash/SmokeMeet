@@ -1,5 +1,5 @@
 <resources>
-    <style name="Base.Theme.MeetSmoke" parent="Theme.Material3.DayNight.NoActionBar" />
+    <style name="Base.Theme.SmokeMeet" parent="Theme.Material3.DayNight.NoActionBar" />
 
-    <style name="Theme.MeetSmoke" parent="Base.Theme.MeetSmoke" />
+    <style name="Theme.SmokeMeet" parent="Base.Theme.SmokeMeet" />
 </resources>
