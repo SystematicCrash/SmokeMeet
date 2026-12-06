@@ -10,9 +10,12 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.smokemeet.app.databinding.ActivityMainBinding;
 
+import dagger.hilt.android.AndroidEntryPoint;
+
 /**
  * Entry point activity for the SmokeMeet Android Views application.
  */
+@AndroidEntryPoint
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;

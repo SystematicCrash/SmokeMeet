@@ -15,16 +15,32 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 /**
  * Default {@link CallSessionRepository} implementation backed by {@link CallSessionDao}.
  */
-@AllArgsConstructor
+@Singleton
 public class CallSessionRepositoryImpl implements CallSessionRepository {
 
     private final CallSessionDao callSessionDao;
     private final CallSessionEntityMapper callSessionEntityMapper;
+
+    @Inject
+    public CallSessionRepositoryImpl(
+            @NotNull CallSessionDao callSessionDao,
+            @NotNull CallSessionEntityMapper callSessionEntityMapper
+    ) {
+        this.callSessionDao = Objects.requireNonNull(
+                callSessionDao,
+                "callSessionDao must not be null"
+        );
+        this.callSessionEntityMapper = Objects.requireNonNull(
+                callSessionEntityMapper,
+                "callSessionEntityMapper must not be null"
+        );
+    }
 
     @Override
     @Nullable

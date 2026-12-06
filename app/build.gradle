@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.androidx.room)
+    alias(libs.plugins.hilt.android)
 }
 
 android {
@@ -46,11 +47,13 @@ dependencies {
     implementation libs.jetbrains.annotations
     implementation libs.room.runtime
     implementation libs.mapstruct
+    implementation libs.hilt.android
     compileOnly libs.lombok
     annotationProcessor libs.lombok
     annotationProcessor libs.lombok.mapstruct.binding
     annotationProcessor libs.mapstruct.processor
     annotationProcessor libs.room.compiler
+    annotationProcessor libs.hilt.compiler
 
     testImplementation libs.junit
     testCompileOnly libs.lombok

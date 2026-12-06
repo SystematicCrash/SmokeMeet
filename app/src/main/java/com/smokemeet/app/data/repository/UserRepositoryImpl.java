@@ -12,16 +12,29 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 /**
  * Default {@link UserRepository} implementation backed by {@link UserDao}.
  */
-@AllArgsConstructor
+@Singleton
 public class UserRepositoryImpl implements UserRepository {
 
     private final UserDao userDao;
     private final UserEntityMapper userEntityMapper;
+
+    @Inject
+    public UserRepositoryImpl(
+            @NotNull UserDao userDao,
+            @NotNull UserEntityMapper userEntityMapper
+    ) {
+        this.userDao = Objects.requireNonNull(userDao, "userDao must not be null");
+        this.userEntityMapper = Objects.requireNonNull(
+                userEntityMapper,
+                "userEntityMapper must not be null"
+        );
+    }
 
     @Override
     @Nullable
