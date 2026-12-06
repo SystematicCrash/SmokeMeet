@@ -1,11 +1,11 @@
-package com.meetsmoke.app;
+package com.smokemeet.app;
 
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
 /**
- * Local unit tests for MeetSmoke.
+ * Local unit tests for SmokeMeet.
  */
 public class ExampleUnitTest {
 

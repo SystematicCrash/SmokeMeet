@@ -1,4 +1,4 @@
-package com.meetsmoke.app;
+package com.smokemeet.app;
 
 import static org.junit.Assert.assertEquals;
 
@@ -11,7 +11,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * Instrumented tests for MeetSmoke.
+ * Instrumented tests for SmokeMeet.
  */
 @RunWith(AndroidJUnit4.class)
 public class ExampleInstrumentedTest {
@@ -19,6 +19,6 @@ public class ExampleInstrumentedTest {
     @Test
     public void useAppContext() {
         Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        assertEquals("com.meetsmoke.app", appContext.getPackageName());
+        assertEquals("com.smokemeet.app", appContext.getPackageName());
     }
 }

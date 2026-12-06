@@ -1,4 +1,4 @@
-package com.meetsmoke.app;
+package com.smokemeet.app;
 
 import android.os.Bundle;
 
@@ -8,11 +8,14 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.meetsmoke.app.databinding.ActivityMainBinding;
+import com.smokemeet.app.databinding.ActivityMainBinding;
+
+import dagger.hilt.android.AndroidEntryPoint;
 
 /**
- * Entry point activity for the MeetSmoke Android Views application.
+ * Entry point activity for the SmokeMeet Android Views application.
  */
+@AndroidEntryPoint
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
