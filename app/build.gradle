@@ -33,6 +33,16 @@ android {
     buildFeatures {
         viewBinding true
     }
+
+    testOptions {
+        unitTests.all {
+            doFirst {
+                if (filter.commandLineIncludePatterns.isEmpty()) {
+                    filter.excludeTestsMatching 'com.smokemeet.app.AllUnitTests'
+                }
+            }
+        }
+    }
 }
 
 room {

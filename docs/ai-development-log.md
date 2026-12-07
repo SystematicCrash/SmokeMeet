@@ -356,3 +356,16 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 > - Updated `SocketClientTest`, `UserRepositoryImplTest`, and `CallSessionRepositoryImplTest`; verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (22/22 JVM unit tests).
 
 **Resulting Commit:** `298a87e` — `feat(data): implement Socket.IO repository operations and resolve TODOs`
+
+---
+
+### Entry 27 — Project-Wide Code Style Alignment
+
+> [!NOTE] **Developer Prompt**
+> Update the project based on the coding conventions we discussed, then commit.
+
+> [!TIP] **Agent Response**
+> - Updated main sources (`MainActivity`, `DatabaseModule`, `RepositoryModule`, `CallSessionRepository`, `RoomTypeConverters`, `MakeCallRequest`, `JsonPayloads`, `SocketJsonParser`) and test sources (`ExampleInstrumentedTest`, `DomainModelsTest`, `RemoteDtosTest`, `LocalMappersAndConvertersTest`, `SocketClientTest`, `UserRepositoryImplTest`, `CallSessionRepositoryImplTest`) to follow the `var`, single-line parameter, and call-argument wrapping rules.
+> - Verified `./gradlew testDebugUnitTest compileDebugAndroidTestJavaWithJavac lintDebug assembleDebug` passed (22/22 JVM unit tests, `androidTest` compilation, and lint green).
+
+**Resulting Commit:** `556a8d0` — `style: apply var and parameter/argument formatting conventions across project`
