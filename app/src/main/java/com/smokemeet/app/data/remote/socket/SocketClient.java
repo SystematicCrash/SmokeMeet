@@ -1,13 +1,21 @@
 package com.smokemeet.app.data.remote.socket;
 
 import com.smokemeet.app.data.remote.dto.SocketPayload;
+import com.smokemeet.app.data.remote.dto.signaling.SignalingAck;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.json.JSONObject;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -23,6 +31,13 @@ import io.socket.emitter.Emitter;
 @Singleton
 public class SocketClient {
 
+    public static final long DEFAULT_ACK_TIMEOUT_MS = 5_000L;
+
+    private static final IO.Options DEFAULT_OPTIONS = IO.Options.builder()
+            .setForceNew(true)
+            .setReconnection(true)
+            .build();
+
     /**
      * Factory abstraction allowing tests to supply a fake or stub {@link Socket}.
      */
@@ -33,6 +48,8 @@ public class SocketClient {
     }
 
     private final SocketFactory socketFactory;
+    private final Map<SocketEvent, List<Emitter.Listener>> registeredListeners =
+            new EnumMap<>(SocketEvent.class);
     private Socket socket;
     private URI connectedUri;
 
@@ -49,14 +66,14 @@ public class SocketClient {
      * Connects to the given Socket.IO server URL using default options.
      */
     public synchronized void connect(@NotNull String serverUrl) {
-        connect(serverUrl, defaultOptions());
+        connect(serverUrl, DEFAULT_OPTIONS);
     }
 
     /**
      * Connects to the given Socket.IO server URL with explicit {@link IO.Options}.
      */
     public synchronized void connect(@NotNull String serverUrl, @NotNull IO.Options options) {
-        URI targetUri = parseServerUri(serverUrl);
+        var targetUri = parseServerUri(serverUrl);
         Objects.requireNonNull(options, "options must not be null");
 
         if (socket != null && targetUri.equals(connectedUri) && socket.connected()) {
@@ -64,7 +81,9 @@ public class SocketClient {
         }
 
         disconnect();
-        socket = socketFactory.create(targetUri, options);
+        var created = socketFactory.create(targetUri, options);
+        attachRegisteredListeners(created);
+        socket = created;
         connectedUri = targetUri;
         socket.connect();
     }
@@ -105,59 +124,132 @@ public class SocketClient {
     /**
      * Emits an event with the given {@link SocketPayload} and optional acknowledgement callback.
      */
-    public void emit(
+    public void emit(@NotNull SocketEvent event, @Nullable SocketPayload payload, @Nullable Ack ack) {
+        Objects.requireNonNull(event, "event must not be null");
+        var activeSocket = requireSocket();
+        emitOnSocket(activeSocket, event, payload, ack);
+    }
+
+    /**
+     * Emits an event with the given {@link SocketPayload} and awaits the server {@link SignalingAck}
+     * using {@link #DEFAULT_ACK_TIMEOUT_MS}.
+     */
+    @NotNull
+    public SignalingAck emitForAck(@NotNull SocketEvent event, @Nullable SocketPayload payload) {
+        return emitForAck(event, payload, DEFAULT_ACK_TIMEOUT_MS);
+    }
+
+    /**
+     * Emits an event with the given {@link SocketPayload} and awaits the server {@link SignalingAck}
+     * up to {@code timeoutMillis}.
+     */
+    @NotNull
+    public SignalingAck emitForAck(@NotNull SocketEvent event, @Nullable SocketPayload payload, long timeoutMillis) {
+        Objects.requireNonNull(event, "event must not be null");
+        if (timeoutMillis <= 0L) {
+            throw new IllegalArgumentException("timeoutMillis must be positive");
+        }
+        var activeSocket = requireConnectedSocket();
+
+        var ackFuture = new CompletableFuture<SignalingAck>();
+        emitOnSocket(
+                activeSocket,
+                event,
+                payload,
+                args -> ackFuture.complete(SocketJsonParser.parseSignalingAck(args))
+        );
+
+        try {
+            return ackFuture.get(timeoutMillis, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(
+                    "Interrupted waiting for acknowledgement for " + event.eventName(), e
+            );
+        } catch (ExecutionException | TimeoutException e) {
+            throw new IllegalStateException(
+                    "Timed out waiting for acknowledgement for " + event.eventName(), e
+            );
+        }
+    }
+
+    /**
+     * Registers a listener for the given {@link SocketEvent}. If not connected yet, the listener is
+     * retained and attached automatically when {@link #connect(String)} is called.
+     */
+    public synchronized void on(@NotNull SocketEvent event, @NotNull Emitter.Listener listener) {
+        Objects.requireNonNull(event, "event must not be null");
+        Objects.requireNonNull(listener, "listener must not be null");
+        registeredListeners
+                .computeIfAbsent(event, ignored -> new ArrayList<>())
+                .add(listener);
+        if (socket != null) {
+            socket.on(event.eventName(), listener);
+        }
+    }
+
+    /**
+     * Removes all listeners for the given {@link SocketEvent}.
+     */
+    public synchronized void off(@NotNull SocketEvent event) {
+        Objects.requireNonNull(event, "event must not be null");
+        registeredListeners.remove(event);
+        if (socket != null) {
+            socket.off(event.eventName());
+        }
+    }
+
+    /**
+     * Removes a specific listener for the given {@link SocketEvent}.
+     */
+    public synchronized void off(@NotNull SocketEvent event, @NotNull Emitter.Listener listener) {
+        Objects.requireNonNull(event, "event must not be null");
+        Objects.requireNonNull(listener, "listener must not be null");
+        var listeners = registeredListeners.get(event);
+        if (listeners != null) {
+            listeners.remove(listener);
+            if (listeners.isEmpty()) {
+                registeredListeners.remove(event);
+            }
+        }
+        if (socket != null) {
+            socket.off(event.eventName(), listener);
+        }
+    }
+
+    private void attachRegisteredListeners(@NotNull Socket targetSocket) {
+        for (var entry : registeredListeners.entrySet()) {
+            var eventName = entry.getKey().eventName();
+            for (var listener : entry.getValue()) {
+                targetSocket.on(eventName, listener);
+            }
+        }
+    }
+
+    private static void emitOnSocket(
+            @NotNull Socket targetSocket,
             @NotNull SocketEvent event,
             @Nullable SocketPayload payload,
             @Nullable Ack ack
     ) {
-        Objects.requireNonNull(event, "event must not be null");
-        Socket activeSocket = requireSocket();
-        String eventName = event.eventName();
-
+        var eventName = event.eventName();
         if (payload == null) {
             if (ack != null) {
-                activeSocket.emit(eventName, new Object[0], ack);
+                targetSocket.emit(eventName, new Object[0], ack);
             } else {
-                activeSocket.emit(eventName);
+                targetSocket.emit(eventName);
             }
             return;
         }
 
-        JSONObject jsonPayload = Objects.requireNonNull(
-                payload.toJson(),
-                "payload.toJson() must not return null"
+        var jsonPayload = Objects.requireNonNull(
+                payload.toJson(), "payload.toJson() must not return null"
         );
         if (ack != null) {
-            activeSocket.emit(eventName, new Object[]{jsonPayload}, ack);
+            targetSocket.emit(eventName, new Object[]{jsonPayload}, ack);
         } else {
-            activeSocket.emit(eventName, jsonPayload);
+            targetSocket.emit(eventName, jsonPayload);
         }
-    }
-
-    /**
-     * Registers a listener for the given {@link SocketEvent} on the active socket.
-     */
-    public void on(@NotNull SocketEvent event, @NotNull Emitter.Listener listener) {
-        Objects.requireNonNull(event, "event must not be null");
-        Objects.requireNonNull(listener, "listener must not be null");
-        requireSocket().on(event.eventName(), listener);
-    }
-
-    /**
-     * Removes all listeners for the given {@link SocketEvent} on the active socket.
-     */
-    public void off(@NotNull SocketEvent event) {
-        Objects.requireNonNull(event, "event must not be null");
-        requireSocket().off(event.eventName());
-    }
-
-    /**
-     * Removes a specific listener for the given {@link SocketEvent} on the active socket.
-     */
-    public void off(@NotNull SocketEvent event, @NotNull Emitter.Listener listener) {
-        Objects.requireNonNull(event, "event must not be null");
-        Objects.requireNonNull(listener, "listener must not be null");
-        requireSocket().off(event.eventName(), listener);
     }
 
     @NotNull
@@ -169,21 +261,22 @@ public class SocketClient {
     }
 
     @NotNull
-    private static IO.Options defaultOptions() {
-        IO.Options options = new IO.Options();
-        options.forceNew = true;
-        options.reconnection = true;
-        return options;
+    private synchronized Socket requireConnectedSocket() {
+        var activeSocket = requireSocket();
+        if (!activeSocket.connected()) {
+            throw new IllegalStateException("Socket is not connected.");
+        }
+        return activeSocket;
     }
 
     @NotNull
     private static URI parseServerUri(@NotNull String serverUrl) {
         Objects.requireNonNull(serverUrl, "serverUrl must not be null");
-        String normalizedUrl = serverUrl.trim();
+        var normalizedUrl = serverUrl.trim();
         if (normalizedUrl.isEmpty()) {
             throw new IllegalArgumentException("serverUrl must not be blank");
         }
-        URI uri = URI.create(normalizedUrl);
+        var uri = URI.create(normalizedUrl);
         if (uri.getScheme() == null || uri.getHost() == null) {
             throw new IllegalArgumentException("Invalid Socket.IO server URL: " + serverUrl);
         }

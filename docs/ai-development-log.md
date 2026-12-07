@@ -325,3 +325,18 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 > - Added `SocketClientTest` and verified `./gradlew testDebugUnitTest assembleDebug` passed (17/17 JVM unit tests).
 
 **Resulting Commit:** `a119ab0` — `feat(remote): add Socket.IO client, reorganize DTOs, and add AGENTS.md`
+
+---
+
+### Entry 25 — `SocketEvent` Enum, `SocketPayload` Contract & API 24 Compatibility
+
+> [!NOTE] **Developer Prompt**
+> Fix the API compatibility mismatch in `SocketPayloadConverter` because `getClass().isRecord()` cannot be used below API 34. Also consider whether using enum instances for event names instead of raw strings—and a shared supertype over all event payloads to guarantee serializability—would be better, then implement and commit those changes.
+
+> [!TIP] **Agent Response**
+> - Removed API 34+ `isRecord()` / `RecordComponent` reflection so JSON serialization works cleanly down to `minSdk 24` with zero `NewApi` lint issues.
+> - Added `SocketPayload` (`toJson()`) and `JsonPayloads` (`of(...)`, `empty()`, preserving `JSONObject.NULL` for nullable fields) under `com.smokemeet.app.data.remote.dto`, and implemented `SocketPayload` on `RegisterRequest`, `MakeCallRequest`, `CallActionRequest`, `SessionDescription`, and `IceCandidate`.
+> - Added the `SocketEvent` enum under `com.smokemeet.app.data.remote.socket` covering lifecycle (`CONNECT`, `DISCONNECT`, `CONNECT_ERROR`) and signaling events, updated `SocketClient` (`emit`, `on`, `off`) to use `SocketEvent` and `SocketPayload`, and removed `SocketPayloadConverter`.
+> - Updated `SocketClientTest` and verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (17/17 JVM unit tests, zero `NewApi` lint errors).
+
+**Resulting Commit:** `5921f3a` — `feat(remote): add SocketEvent enum and SocketPayload serialization`
