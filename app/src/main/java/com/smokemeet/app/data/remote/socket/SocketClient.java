@@ -1,7 +1,10 @@
 package com.smokemeet.app.data.remote.socket;
 
+import com.smokemeet.app.data.remote.dto.SocketPayload;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.json.JSONObject;
 
 import java.net.URI;
 import java.util.Objects;
@@ -86,60 +89,75 @@ public class SocketClient {
     }
 
     /**
-     * Emits an event with the given request payload to the connected server.
+     * Emits an event without a payload to the connected server.
      */
-    public void emit(@NotNull String eventName, @Nullable Object request) {
-        emit(eventName, request, null);
+    public void emit(@NotNull SocketEvent event) {
+        emit(event, null, null);
     }
 
     /**
-     * Emits an event with the given request payload and optional acknowledgement callback.
+     * Emits an event with the given {@link SocketPayload} to the connected server.
      */
-    public void emit(@NotNull String eventName, @Nullable Object request, @Nullable Ack ack) {
-        String normalizedEvent = requireNonBlank(eventName, "eventName");
+    public void emit(@NotNull SocketEvent event, @Nullable SocketPayload payload) {
+        emit(event, payload, null);
+    }
+
+    /**
+     * Emits an event with the given {@link SocketPayload} and optional acknowledgement callback.
+     */
+    public void emit(
+            @NotNull SocketEvent event,
+            @Nullable SocketPayload payload,
+            @Nullable Ack ack
+    ) {
+        Objects.requireNonNull(event, "event must not be null");
         Socket activeSocket = requireSocket();
-        Object payload = SocketPayloadConverter.toSocketPayload(request);
+        String eventName = event.eventName();
 
         if (payload == null) {
             if (ack != null) {
-                activeSocket.emit(normalizedEvent, new Object[0], ack);
+                activeSocket.emit(eventName, new Object[0], ack);
             } else {
-                activeSocket.emit(normalizedEvent);
+                activeSocket.emit(eventName);
             }
             return;
         }
 
+        JSONObject jsonPayload = Objects.requireNonNull(
+                payload.toJson(),
+                "payload.toJson() must not return null"
+        );
         if (ack != null) {
-            activeSocket.emit(normalizedEvent, new Object[]{payload}, ack);
+            activeSocket.emit(eventName, new Object[]{jsonPayload}, ack);
         } else {
-            activeSocket.emit(normalizedEvent, payload);
+            activeSocket.emit(eventName, jsonPayload);
         }
     }
 
     /**
-     * Registers a listener for the given server event on the active socket.
+     * Registers a listener for the given {@link SocketEvent} on the active socket.
      */
-    public void on(@NotNull String eventName, @NotNull Emitter.Listener listener) {
-        String normalizedEvent = requireNonBlank(eventName, "eventName");
+    public void on(@NotNull SocketEvent event, @NotNull Emitter.Listener listener) {
+        Objects.requireNonNull(event, "event must not be null");
         Objects.requireNonNull(listener, "listener must not be null");
-        requireSocket().on(normalizedEvent, listener);
+        requireSocket().on(event.eventName(), listener);
     }
 
     /**
-     * Removes all listeners for the given server event on the active socket.
+     * Removes all listeners for the given {@link SocketEvent} on the active socket.
      */
-    public void off(@NotNull String eventName) {
-        String normalizedEvent = requireNonBlank(eventName, "eventName");
-        requireSocket().off(normalizedEvent);
+    public void off(@NotNull SocketEvent event) {
+        Objects.requireNonNull(event, "event must not be null");
+        requireSocket().off(event.eventName());
     }
 
     /**
-     * Removes a specific listener for the given server event on the active socket.
+     * Removes a specific listener for the given {@link SocketEvent} on the active socket.
      */
-    public void off(@NotNull String eventName, @NotNull Emitter.Listener listener) {
-        String normalizedEvent = requireNonBlank(eventName, "eventName");
+    public void off(@NotNull SocketEvent event, @NotNull Emitter.Listener listener) {
+        Objects.requireNonNull(event, "event must not be null");
         Objects.requireNonNull(listener, "listener must not be null");
-        requireSocket().off(normalizedEvent, listener);
+        requireSocket().off(event.eventName(), listener);
     }
 
     @NotNull
@@ -160,21 +178,15 @@ public class SocketClient {
 
     @NotNull
     private static URI parseServerUri(@NotNull String serverUrl) {
-        String normalizedUrl = requireNonBlank(serverUrl, "serverUrl");
+        Objects.requireNonNull(serverUrl, "serverUrl must not be null");
+        String normalizedUrl = serverUrl.trim();
+        if (normalizedUrl.isEmpty()) {
+            throw new IllegalArgumentException("serverUrl must not be blank");
+        }
         URI uri = URI.create(normalizedUrl);
         if (uri.getScheme() == null || uri.getHost() == null) {
             throw new IllegalArgumentException("Invalid Socket.IO server URL: " + serverUrl);
         }
         return uri;
-    }
-
-    @NotNull
-    private static String requireNonBlank(@NotNull String value, @NotNull String fieldName) {
-        Objects.requireNonNull(value, fieldName + " must not be null");
-        String trimmed = value.trim();
-        if (trimmed.isEmpty()) {
-            throw new IllegalArgumentException(fieldName + " must not be blank");
-        }
-        return trimmed;
     }
 }

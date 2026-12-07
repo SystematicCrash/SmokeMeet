@@ -309,3 +309,19 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 > - Opened a new GitHub issue for the Socket.IO and WebRTC client-side implementation and checked out the new branch `feat/socketio-webrtc-client` from `main`.
 
 **Resulting Commit:** `docs: add AI development log and ignore .openidea` (followed by merge into `main`)
+
+---
+
+### Entry 24 — Project Rules, Socket.IO Client & Remote DTO Organization
+
+> [!NOTE] **Developer Prompt**
+> Only update `ai-development-log.md` after a commit, combining the related user prompts per commit, and persist the project conventions via `/learn`. Add the Socket.IO client dependency, create a `socket` subpackage under `remote`, and create a class to connect to a given server and emit a given event name with a given request. Reorganize the `data.remote` subpackages by moving all DTO and record subpackages under a `dto` package beside `socket`, apply the changes, and commit.
+
+> [!TIP] **Agent Response**
+> - Created `AGENTS.md` at the repository root capturing the post-commit `docs/ai-development-log.md` workflow, prefixed branch naming, and architecture/Java conventions.
+> - Added `io.socket:socket.io-client:2.1.2` in `gradle/libs.versions.toml` and `app/build.gradle`.
+> - Added `SocketClient` (`@Singleton`, `@Inject` constructor + `SocketFactory` for testing, `connect`, `disconnect`, `isConnected`, `emit`, `on`/`off`) and `SocketPayloadConverter` under `com.smokemeet.app.data.remote.socket`, preserving `JSONObject.NULL` for nullable record fields.
+> - Moved `calls`, `health`, `signaling`, and `users` DTO packages (plus `RemoteDtosTest`) under `com.smokemeet.app.data.remote.dto` beside `socket`, updating all package declarations and imports.
+> - Added `SocketClientTest` and verified `./gradlew testDebugUnitTest assembleDebug` passed (17/17 JVM unit tests).
+
+**Resulting Commit:** `a119ab0` — `feat(remote): add Socket.IO client, reorganize DTOs, and add AGENTS.md`

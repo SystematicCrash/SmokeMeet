@@ -2,12 +2,14 @@ package com.smokemeet.app.data.remote.socket;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import com.smokemeet.app.data.remote.dto.JsonPayloads;
+import com.smokemeet.app.data.remote.dto.calls.CallActionRequest;
 import com.smokemeet.app.data.remote.dto.calls.MakeCallRequest;
 import com.smokemeet.app.data.remote.dto.signaling.IceCandidate;
+import com.smokemeet.app.data.remote.dto.signaling.SessionDescription;
 import com.smokemeet.app.data.remote.dto.users.RegisterRequest;
 import com.smokemeet.app.domain.calls.MediaType;
 
@@ -29,7 +31,7 @@ import io.socket.client.Socket;
 import io.socket.emitter.Emitter;
 
 /**
- * Unit tests for {@link SocketClient} and {@link SocketPayloadConverter}.
+ * Unit tests for {@link SocketClient}, {@link SocketEvent}, and {@link JsonPayloads}.
  */
 public class SocketClientTest {
 
@@ -37,7 +39,7 @@ public class SocketClientTest {
     private static final UUID CALL_ID = UUID.fromString("00000000-0000-4000-8000-000000000002");
 
     @Test
-    public void connectEmitAndDisconnectUseConfiguredServerAndEvents() throws Exception {
+    public void connectEmitListenAndDisconnectUseSocketEventsAndPayloads() throws Exception {
         List<FakeSocket> createdSockets = new ArrayList<>();
         SocketClient client = new SocketClient((uri, options) -> {
             FakeSocket fakeSocket = new FakeSocket(uri, options);
@@ -46,7 +48,7 @@ public class SocketClientTest {
         });
 
         assertFalse(client.isConnected());
-        assertThrows(IllegalStateException.class, () -> client.emit("register", null));
+        assertThrows(IllegalStateException.class, () -> client.emit(SocketEvent.REGISTER));
 
         client.connect("http://192.168.1.10:3000");
         assertEquals(1, createdSockets.size());
@@ -59,7 +61,7 @@ public class SocketClientTest {
         assertEquals(1, createdSockets.size());
 
         RegisterRequest register = new RegisterRequest(USER_ID, "Alice");
-        client.emit("register", register);
+        client.emit(SocketEvent.REGISTER, register);
         assertEquals(1, socket.emittedEvents.size());
         EmittedEvent emittedRegister = socket.emittedEvents.get(0);
         assertEquals("register", emittedRegister.eventName);
@@ -70,7 +72,7 @@ public class SocketClientTest {
         Ack ack = args -> {
         };
         MakeCallRequest makeCall = new MakeCallRequest(USER_ID, MediaType.VIDEO);
-        client.emit("make_call", makeCall, ack);
+        client.emit(SocketEvent.MAKE_CALL, makeCall, ack);
         EmittedEvent emittedCall = socket.emittedEvents.get(1);
         assertEquals("make_call", emittedCall.eventName);
         assertEquals(ack, emittedCall.ack);
@@ -78,11 +80,24 @@ public class SocketClientTest {
         assertEquals(USER_ID.toString(), makeCallJson.getString("to"));
         assertEquals("VIDEO", makeCallJson.getString("mediaType"));
 
-        client.emit("ping_test", Map.of());
+        client.emit(SocketEvent.PING_TEST, JsonPayloads.empty());
+        assertEquals("ping_test", socket.emittedEvents.get(2).eventName);
         assertEquals(0, ((JSONObject) socket.emittedEvents.get(2).args[0]).length());
 
-        client.emit("custom_ping", null);
+        client.emit(SocketEvent.CONNECT);
+        assertEquals(Socket.EVENT_CONNECT, socket.emittedEvents.get(3).eventName);
         assertEquals(0, socket.emittedEvents.get(3).args.length);
+
+        Emitter.Listener listener = args -> {
+        };
+        client.on(SocketEvent.INCOMING_CALL, listener);
+        assertTrue(socket.hasListeners(SocketEvent.INCOMING_CALL.eventName()));
+        client.off(SocketEvent.INCOMING_CALL, listener);
+        assertFalse(socket.hasListeners(SocketEvent.INCOMING_CALL.eventName()));
+
+        client.on(SocketEvent.USERS_UPDATE, listener);
+        client.off(SocketEvent.USERS_UPDATE);
+        assertFalse(socket.hasListeners(SocketEvent.USERS_UPDATE.eventName()));
 
         client.disconnect();
         assertFalse(client.isConnected());
@@ -111,24 +126,40 @@ public class SocketClientTest {
     }
 
     @Test
-    public void payloadConverterSerializesNullableRecordFieldsAndCollections() throws Exception {
+    public void socketPayloadImplementationsAndJsonPayloadsSerializeExpectedJson() throws Exception {
         IceCandidate candidate = new IceCandidate(CALL_ID, "candidate:1 1 UDP 123", null, 0);
-        JSONObject json = (JSONObject) SocketPayloadConverter.toSocketPayload(candidate);
+        JSONObject candidateJson = candidate.toJson();
 
-        assertEquals(CALL_ID.toString(), json.getString("callId"));
-        assertEquals("candidate:1 1 UDP 123", json.getString("candidate"));
-        assertTrue(json.has("sdpMid"));
-        assertTrue(json.isNull("sdpMid"));
-        assertEquals(0, json.getInt("sdpMLineIndex"));
+        assertEquals(CALL_ID.toString(), candidateJson.getString("callId"));
+        assertEquals("candidate:1 1 UDP 123", candidateJson.getString("candidate"));
+        assertTrue(candidateJson.has("sdpMid"));
+        assertTrue(candidateJson.isNull("sdpMid"));
+        assertEquals(0, candidateJson.getInt("sdpMLineIndex"));
 
-        JSONArray array = (JSONArray) SocketPayloadConverter.toSocketPayload(List.of(USER_ID, MediaType.AUDIO));
-        assertEquals(USER_ID.toString(), array.getString(0));
-        assertEquals("AUDIO", array.getString(1));
+        JSONObject actionJson = new CallActionRequest(CALL_ID).toJson();
+        assertEquals(CALL_ID.toString(), actionJson.getString("callId"));
 
-        assertNull(SocketPayloadConverter.toSocketPayload(null));
+        JSONObject sdpJson = new SessionDescription(CALL_ID, "v=0").toJson();
+        assertEquals(CALL_ID.toString(), sdpJson.getString("callId"));
+        assertEquals("v=0", sdpJson.getString("sdp"));
+
+        JSONObject nestedJson = JsonPayloads.of(
+                "tags", List.of(USER_ID, MediaType.AUDIO),
+                "meta", Map.of("nested", actionJson)
+        );
+        JSONArray tags = nestedJson.getJSONArray("tags");
+        assertEquals(USER_ID.toString(), tags.getString(0));
+        assertEquals("AUDIO", tags.getString(1));
+        assertEquals(CALL_ID.toString(),
+                nestedJson.getJSONObject("meta").getJSONObject("nested").getString("callId"));
+
         assertThrows(
                 IllegalArgumentException.class,
-                () -> SocketPayloadConverter.toSocketPayload(new Object())
+                () -> JsonPayloads.of("invalid", new Object())
+        );
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> JsonPayloads.of("onlyKey")
         );
     }
 
