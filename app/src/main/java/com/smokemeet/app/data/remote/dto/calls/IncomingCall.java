@@ -1,4 +1,4 @@
-package com.smokemeet.app.data.remote.calls;
+package com.smokemeet.app.data.remote.dto.calls;
 
 import com.smokemeet.app.domain.calls.CallSession;
 import com.smokemeet.app.domain.calls.MediaType;

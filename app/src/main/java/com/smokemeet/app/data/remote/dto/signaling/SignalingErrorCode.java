@@ -1,4 +1,4 @@
-package com.smokemeet.app.data.remote.signaling;
+package com.smokemeet.app.data.remote.dto.signaling;
 
 /**
  * Error codes returned by signaling acknowledgement payloads.

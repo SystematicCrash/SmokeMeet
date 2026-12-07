@@ -1,4 +1,4 @@
-package com.smokemeet.app.data.remote.users;
+package com.smokemeet.app.data.remote.dto.users;
 
 import org.jetbrains.annotations.NotNull;
 

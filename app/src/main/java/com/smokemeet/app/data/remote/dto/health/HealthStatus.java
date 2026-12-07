@@ -1,4 +1,4 @@
-package com.smokemeet.app.data.remote.health;
+package com.smokemeet.app.data.remote.dto.health;
 
 import org.jetbrains.annotations.NotNull;
 

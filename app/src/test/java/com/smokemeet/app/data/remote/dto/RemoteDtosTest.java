@@ -1,4 +1,4 @@
-package com.smokemeet.app.data.remote;
+package com.smokemeet.app.data.remote.dto;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -11,19 +11,19 @@ import com.smokemeet.app.domain.calls.CallSession;
 import com.smokemeet.app.domain.calls.CallState;
 import com.smokemeet.app.domain.calls.MediaType;
 import com.smokemeet.app.domain.users.User;
-import com.smokemeet.app.data.remote.calls.CallAccepted;
-import com.smokemeet.app.data.remote.calls.CallActionRequest;
-import com.smokemeet.app.data.remote.calls.CallEnded;
-import com.smokemeet.app.data.remote.calls.IncomingCall;
-import com.smokemeet.app.data.remote.calls.MakeCallRequest;
-import com.smokemeet.app.data.remote.health.HealthStatus;
-import com.smokemeet.app.data.remote.signaling.IceCandidate;
-import com.smokemeet.app.data.remote.signaling.SessionDescription;
-import com.smokemeet.app.data.remote.signaling.SignalingAck;
-import com.smokemeet.app.data.remote.signaling.SignalingErrorCode;
-import com.smokemeet.app.data.remote.users.RegisterRequest;
-import com.smokemeet.app.data.remote.users.UserDto;
-import com.smokemeet.app.data.remote.users.UsersUpdate;
+import com.smokemeet.app.data.remote.dto.calls.CallAccepted;
+import com.smokemeet.app.data.remote.dto.calls.CallActionRequest;
+import com.smokemeet.app.data.remote.dto.calls.CallEnded;
+import com.smokemeet.app.data.remote.dto.calls.IncomingCall;
+import com.smokemeet.app.data.remote.dto.calls.MakeCallRequest;
+import com.smokemeet.app.data.remote.dto.health.HealthStatus;
+import com.smokemeet.app.data.remote.dto.signaling.IceCandidate;
+import com.smokemeet.app.data.remote.dto.signaling.SessionDescription;
+import com.smokemeet.app.data.remote.dto.signaling.SignalingAck;
+import com.smokemeet.app.data.remote.dto.signaling.SignalingErrorCode;
+import com.smokemeet.app.data.remote.dto.users.RegisterRequest;
+import com.smokemeet.app.data.remote.dto.users.UserDto;
+import com.smokemeet.app.data.remote.dto.users.UsersUpdate;
 
 import java.util.List;
 import java.util.UUID;

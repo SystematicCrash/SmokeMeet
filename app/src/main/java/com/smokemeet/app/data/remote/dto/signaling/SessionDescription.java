@@ -1,4 +1,4 @@
-package com.smokemeet.app.data.remote.signaling;
+package com.smokemeet.app.data.remote.dto.signaling;
 
 import org.jetbrains.annotations.NotNull;
 

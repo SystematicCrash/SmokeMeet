@@ -48,6 +48,7 @@ dependencies {
     implementation libs.room.runtime
     implementation libs.mapstruct
     implementation libs.hilt.android
+    implementation libs.socket.io.client
     compileOnly libs.lombok
     annotationProcessor libs.lombok
     annotationProcessor libs.lombok.mapstruct.binding
