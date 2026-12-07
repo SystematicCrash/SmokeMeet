@@ -19,11 +19,7 @@ public record MakeCallRequest(
 ) implements SocketPayload {
 
     @NotNull
-    public CallSession toDomain(
-            @NotNull UUID callId,
-            @NotNull UUID localUserId,
-            long createdAtMillis
-    ) {
+    public CallSession toDomain(@NotNull UUID callId, @NotNull UUID localUserId, long createdAtMillis) {
         return CallSession.outgoing(callId, localUserId, to, mediaType, createdAtMillis);
     }
 

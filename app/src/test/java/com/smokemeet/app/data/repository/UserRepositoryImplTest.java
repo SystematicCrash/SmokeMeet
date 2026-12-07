@@ -54,16 +54,14 @@ public class UserRepositoryImplTest {
             return fakeSocket;
         });
         repository = new UserRepositoryImpl(
-                new FakeUserDao(),
-                UserEntityMapper.INSTANCE,
-                socketClient
+                new FakeUserDao(), UserEntityMapper.INSTANCE, socketClient
         );
     }
 
     @Test
     public void localUserCrudAndPresenceQueriesWorkViaDao() {
-        User alice = new User(ALICE_ID, "Alice", true);
-        User bob = new User(BOB_ID, "Bob", false);
+        var alice = new User(ALICE_ID, "Alice", true);
+        var bob = new User(BOB_ID, "Bob", false);
 
         repository.saveUser(alice);
         assertEquals(alice, repository.getUserById(ALICE_ID));
@@ -100,7 +98,7 @@ public class UserRepositoryImplTest {
         assertEquals(new User(ALICE_ID, "Alice", true), registered);
         assertEquals(registered, repository.getUserById(ALICE_ID));
         assertEquals("register", fakeSocket.emittedEvents.get(0).eventName);
-        JSONObject payload = (JSONObject) fakeSocket.emittedEvents.get(0).args[0];
+        var payload = (JSONObject) fakeSocket.emittedEvents.get(0).args[0];
         assertEquals(ALICE_ID.toString(), payload.getString("userId"));
         assertEquals("Alice", payload.getString("displayName"));
 
@@ -113,7 +111,7 @@ public class UserRepositoryImplTest {
     @Test
     public void usersUpdateAndDisconnectEventsSyncOnlineUsersCache() {
         socketClient.connect("http://192.168.1.10:3000");
-        User staleAlice = new User(ALICE_ID, "Alice", true);
+        var staleAlice = new User(ALICE_ID, "Alice", true);
         repository.saveUser(staleAlice);
 
         fakeSocket.dispatchIncoming(

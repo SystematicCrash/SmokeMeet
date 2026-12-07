@@ -41,16 +41,14 @@ public final class SocketJsonParser {
             return SignalingAck.failure(SignalingErrorCode.INVALID_PAYLOAD);
         }
 
-        boolean ok = json.optBoolean("ok", false);
+        var ok = json.optBoolean("ok", false);
         SignalingErrorCode errorCode = parseOptionalEnum(json, "code", SignalingErrorCode.class);
         UUID callId = parseOptionalUuid(json, "callId");
 
         if (ok) {
             return callId != null ? SignalingAck.success(callId) : SignalingAck.success();
         }
-        return SignalingAck.failure(
-                errorCode != null ? errorCode : SignalingErrorCode.INVALID_PAYLOAD
-        );
+        return SignalingAck.failure(errorCode != null ? errorCode : SignalingErrorCode.INVALID_PAYLOAD);
     }
 
     /**

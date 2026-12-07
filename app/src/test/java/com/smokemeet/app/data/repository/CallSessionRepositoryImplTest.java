@@ -71,7 +71,7 @@ public class CallSessionRepositoryImplTest {
 
     @Test
     public void localCallHistoryQueriesAndMutationsWorkViaDao() {
-        CallSession endedCall = CallSession.outgoing(
+        var endedCall = CallSession.outgoing(
                         CALL_1_ID,
                         ALICE_ID,
                         BOB_ID,
@@ -80,7 +80,7 @@ public class CallSessionRepositoryImplTest {
                 )
                 .accept(1500L)
                 .end(CallOutcome.ENDED, 5000L);
-        CallSession ringingCall = CallSession.incoming(
+        var ringingCall = CallSession.incoming(
                 CALL_2_ID,
                 CHARLIE_ID,
                 ALICE_ID,
@@ -155,8 +155,12 @@ public class CallSessionRepositoryImplTest {
     @Test
     public void rejectCancelAndFailedAcksHandleTransitionsSafely() {
         socketClient.connect("http://192.168.1.10:3000");
-        CallSession incoming = CallSession.incoming(CALL_1_ID, BOB_ID, ALICE_ID, MediaType.AUDIO, 1000L);
-        CallSession outgoing = CallSession.outgoing(CALL_2_ID, ALICE_ID, CHARLIE_ID, MediaType.VIDEO, 2000L);
+        var incoming = CallSession.incoming(
+                CALL_1_ID, BOB_ID, ALICE_ID, MediaType.AUDIO, 1000L
+        );
+        var outgoing = CallSession.outgoing(
+                CALL_2_ID, ALICE_ID, CHARLIE_ID, MediaType.VIDEO, 2000L
+        );
         repository.saveCallSession(incoming);
         repository.saveCallSession(outgoing);
 
@@ -179,7 +183,9 @@ public class CallSessionRepositoryImplTest {
     @Test
     public void incomingCallAcceptedAndCallEndedEventsUpdateLocalHistory() {
         socketClient.connect("http://192.168.1.10:3000");
-        CallSession outgoing = CallSession.outgoing(CALL_1_ID, ALICE_ID, BOB_ID, MediaType.VIDEO, 1000L);
+        var outgoing = CallSession.outgoing(
+                CALL_1_ID, ALICE_ID, BOB_ID, MediaType.VIDEO, 1000L
+        );
         repository.saveCallSession(outgoing);
 
         clock.set(2000L);

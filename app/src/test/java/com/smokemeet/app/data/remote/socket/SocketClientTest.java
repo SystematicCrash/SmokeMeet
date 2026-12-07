@@ -53,9 +53,9 @@ public class SocketClientTest {
 
     @Test
     public void connectEmitListenAndDisconnectUseSocketEventsAndPayloads() throws Exception {
-        List<FakeSocket> createdSockets = new ArrayList<>();
-        SocketClient client = new SocketClient((uri, options) -> {
-            FakeSocket fakeSocket = new FakeSocket(uri, options);
+        var createdSockets = new ArrayList<FakeSocket>();
+        var client = new SocketClient((uri, options) -> {
+            var fakeSocket = new FakeSocket(uri, options);
             createdSockets.add(fakeSocket);
             return fakeSocket;
         });
@@ -64,12 +64,12 @@ public class SocketClientTest {
         assertThrows(IllegalStateException.class, () -> client.emit(SocketEvent.REGISTER));
 
         // Listeners registered before connect() attach automatically when connect() runs.
-        AtomicInteger preConnectedEvents = new AtomicInteger();
+        var preConnectedEvents = new AtomicInteger();
         client.on(SocketEvent.CONNECT, args -> preConnectedEvents.incrementAndGet());
 
         client.connect("http://192.168.1.10:3000");
         assertEquals(1, createdSockets.size());
-        FakeSocket socket = createdSockets.get(0);
+        var socket = createdSockets.get(0);
         assertEquals(URI.create("http://192.168.1.10:3000"), socket.uri);
         assertTrue(client.isConnected());
         socket.dispatchIncoming(SocketEvent.CONNECT);
@@ -79,23 +79,23 @@ public class SocketClientTest {
         client.connect("http://192.168.1.10:3000");
         assertEquals(1, createdSockets.size());
 
-        RegisterRequest register = new RegisterRequest(USER_ID, "Alice");
+        var register = new RegisterRequest(USER_ID, "Alice");
         client.emit(SocketEvent.REGISTER, register);
         assertEquals(1, socket.emittedEvents.size());
-        EmittedEvent emittedRegister = socket.emittedEvents.get(0);
+        var emittedRegister = socket.emittedEvents.get(0);
         assertEquals("register", emittedRegister.eventName);
-        JSONObject registerJson = (JSONObject) emittedRegister.args[0];
+        var registerJson = (JSONObject) emittedRegister.args[0];
         assertEquals(USER_ID.toString(), registerJson.getString("userId"));
         assertEquals("Alice", registerJson.getString("displayName"));
 
         Ack ack = args -> {
         };
-        MakeCallRequest makeCall = new MakeCallRequest(USER_ID, MediaType.VIDEO);
+        var makeCall = new MakeCallRequest(USER_ID, MediaType.VIDEO);
         client.emit(SocketEvent.MAKE_CALL, makeCall, ack);
-        EmittedEvent emittedCall = socket.emittedEvents.get(1);
+        var emittedCall = socket.emittedEvents.get(1);
         assertEquals("make_call", emittedCall.eventName);
         assertEquals(ack, emittedCall.ack);
-        JSONObject makeCallJson = (JSONObject) emittedCall.args[0];
+        var makeCallJson = (JSONObject) emittedCall.args[0];
         assertEquals(USER_ID.toString(), makeCallJson.getString("to"));
         assertEquals("VIDEO", makeCallJson.getString("mediaType"));
 
@@ -127,8 +127,8 @@ public class SocketClientTest {
     @Test
     public void emitForAckParsesSuccessAndFailureAcknowledgements() throws Exception {
         FakeSocket[] holder = new FakeSocket[1];
-        SocketClient client = new SocketClient((uri, options) -> {
-            FakeSocket fakeSocket = new FakeSocket(uri, options);
+        var client = new SocketClient((uri, options) -> {
+            var fakeSocket = new FakeSocket(uri, options);
             fakeSocket.ackResponder = (eventName, args) -> {
                 if ("make_call".equals(eventName)) {
                     return new Object[]{JsonPayloads.of("ok", true, "callId", CALL_ID)};
@@ -147,16 +147,14 @@ public class SocketClientTest {
         client.connect("http://192.168.1.10:3000");
 
         SignalingAck success = client.emitForAck(
-                SocketEvent.MAKE_CALL,
-                new MakeCallRequest(USER_ID, MediaType.AUDIO)
+                SocketEvent.MAKE_CALL, new MakeCallRequest(USER_ID, MediaType.AUDIO)
         );
         assertTrue(success.ok());
         assertEquals(CALL_ID, success.callId());
         assertNull(success.code());
 
         SignalingAck failure = client.emitForAck(
-                SocketEvent.ACCEPT_CALL,
-                new CallActionRequest(CALL_ID)
+                SocketEvent.ACCEPT_CALL, new CallActionRequest(CALL_ID)
         );
         assertFalse(failure.ok());
         assertEquals(SignalingErrorCode.USER_BUSY, failure.code());
@@ -170,9 +168,9 @@ public class SocketClientTest {
 
     @Test
     public void connectValidatesUrlAndReconnectsWhenUrlChanges() {
-        List<FakeSocket> createdSockets = new ArrayList<>();
-        SocketClient client = new SocketClient((uri, options) -> {
-            FakeSocket fakeSocket = new FakeSocket(uri, options);
+        var createdSockets = new ArrayList<FakeSocket>();
+        var client = new SocketClient((uri, options) -> {
+            var fakeSocket = new FakeSocket(uri, options);
             createdSockets.add(fakeSocket);
             return fakeSocket;
         });
@@ -190,8 +188,8 @@ public class SocketClientTest {
 
     @Test
     public void socketPayloadImplementationsAndJsonPayloadsSerializeExpectedJson() throws Exception {
-        IceCandidate candidate = new IceCandidate(CALL_ID, "candidate:1 1 UDP 123", null, 0);
-        JSONObject candidateJson = candidate.toJson();
+        var candidate = new IceCandidate(CALL_ID, "candidate:1 1 UDP 123", null, 0);
+        var candidateJson = candidate.toJson();
 
         assertEquals(CALL_ID.toString(), candidateJson.getString("callId"));
         assertEquals("candidate:1 1 UDP 123", candidateJson.getString("candidate"));
@@ -199,31 +197,29 @@ public class SocketClientTest {
         assertTrue(candidateJson.isNull("sdpMid"));
         assertEquals(0, candidateJson.getInt("sdpMLineIndex"));
 
-        JSONObject actionJson = new CallActionRequest(CALL_ID).toJson();
+        var actionJson = new CallActionRequest(CALL_ID).toJson();
         assertEquals(CALL_ID.toString(), actionJson.getString("callId"));
 
-        JSONObject sdpJson = new SessionDescription(CALL_ID, "v=0").toJson();
+        var sdpJson = new SessionDescription(CALL_ID, "v=0").toJson();
         assertEquals(CALL_ID.toString(), sdpJson.getString("callId"));
         assertEquals("v=0", sdpJson.getString("sdp"));
 
-        JSONObject nestedJson = JsonPayloads.of(
+        var nestedJson = JsonPayloads.of(
                 "tags", List.of(USER_ID, MediaType.AUDIO),
                 "meta", Map.of("nested", actionJson)
         );
-        JSONArray tags = nestedJson.getJSONArray("tags");
+        var tags = nestedJson.getJSONArray("tags");
         assertEquals(USER_ID.toString(), tags.getString(0));
         assertEquals("AUDIO", tags.getString(1));
-        assertEquals(CALL_ID.toString(),
-                nestedJson.getJSONObject("meta").getJSONObject("nested").getString("callId"));
+        assertEquals(
+                CALL_ID.toString(),
+                nestedJson.getJSONObject("meta").getJSONObject("nested").getString("callId")
+        );
 
         assertThrows(
-                IllegalArgumentException.class,
-                () -> JsonPayloads.of("invalid", new Object())
+                IllegalArgumentException.class, () -> JsonPayloads.of("invalid", new Object())
         );
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> JsonPayloads.of("onlyKey")
-        );
+        assertThrows(IllegalArgumentException.class, () -> JsonPayloads.of("onlyKey"));
     }
 
     @Test
@@ -241,9 +237,7 @@ public class SocketClientTest {
         );
         assertEquals(new IncomingCall(CALL_ID, USER_ID, MediaType.VIDEO), incoming);
 
-        CallAccepted accepted = SocketJsonParser.parseCallAccepted(
-                JsonPayloads.of("callId", CALL_ID)
-        );
+        CallAccepted accepted = SocketJsonParser.parseCallAccepted(JsonPayloads.of("callId", CALL_ID));
         assertEquals(new CallAccepted(CALL_ID), accepted);
 
         CallEnded ended = SocketJsonParser.parseCallEnded(

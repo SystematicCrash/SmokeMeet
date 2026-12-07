@@ -340,3 +340,19 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 > - Updated `SocketClientTest` and verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (17/17 JVM unit tests, zero `NewApi` lint errors).
 
 **Resulting Commit:** `5921f3a` — `feat(remote): add SocketEvent enum and SocketPayload serialization`
+
+---
+
+### Entry 26 — Socket.IO Repository Operations, Global Style Rules & `DEFAULT_OPTIONS` Cleanup
+
+> [!NOTE] **Developer Prompt**
+> Implement the unimplemented remote methods in `UserRepositoryImpl` and `CallSessionRepositoryImpl` using the new Socket.IO APIs. Also persist my global coding conventions via `/learn` (keep function parameters inline unless too long for the screen, keep short call arguments on one line or wrap <= 3 moderately long arguments together on one indented line, and use `var` for simple/obvious local variable types while keeping explicit types for complex or non-obvious ones). Resolve the remaining `TODO` items and commit.
+
+> [!TIP] **Agent Response**
+> - Added `SocketJsonParser`, `SocketClient.emitForAck(...)`, and persistent listener attachment across `connect(...)` calls in `com.smokemeet.app.data.remote.socket`.
+> - Implemented `registerUser` and `fetchOnlineUsers` (plus `USERS_UPDATE` / `DISCONNECT` sync) in `UserRepositoryImpl`, and `startCall`, `acceptCall`, `rejectCall`, `cancelCall`, and `endCall` (plus `CALL_ACCEPTED` / `CALL_ENDED` sync) in `CallSessionRepositoryImpl`.
+> - Saved the global formatting and `var` conventions to `~/.gemini/GEMINI.md` after proposal review.
+> - Resolved the `SocketClient` `TODO` by replacing `defaultOptions()` per-call allocation with a static `DEFAULT_OPTIONS` field built via `IO.Options.builder()`, and applied the new style rules across the modified files.
+> - Updated `SocketClientTest`, `UserRepositoryImplTest`, and `CallSessionRepositoryImplTest`; verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (22/22 JVM unit tests).
+
+**Resulting Commit:** `298a87e` — `feat(data): implement Socket.IO repository operations and resolve TODOs`

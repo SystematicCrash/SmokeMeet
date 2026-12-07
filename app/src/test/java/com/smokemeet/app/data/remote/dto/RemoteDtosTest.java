@@ -41,9 +41,9 @@ public class RemoteDtosTest {
 
     @Test
     public void userDtosMapToDomainAndExposeFields() {
-        RegisterRequest register = new RegisterRequest(ALICE_ID, "Alice");
-        UserDto userDto = new UserDto(ALICE_ID, "Alice", true);
-        UsersUpdate update = new UsersUpdate(List.of(userDto));
+        var register = new RegisterRequest(ALICE_ID, "Alice");
+        var userDto = new UserDto(ALICE_ID, "Alice", true);
+        var update = new UsersUpdate(List.of(userDto));
 
         assertEquals(ALICE_ID, register.userId());
         assertEquals("Alice", register.displayName());
@@ -54,15 +54,15 @@ public class RemoteDtosTest {
 
     @Test
     public void callDtosMapToDomainSessionsAndOutcomes() {
-        MakeCallRequest makeCall = new MakeCallRequest(BOB_ID, MediaType.AUDIO);
-        CallSession outgoing = makeCall.toDomain(CALL_ID, ALICE_ID, 1000L);
+        var makeCall = new MakeCallRequest(BOB_ID, MediaType.AUDIO);
+        var outgoing = makeCall.toDomain(CALL_ID, ALICE_ID, 1000L);
         assertEquals(CallDirection.OUTGOING, outgoing.direction());
         assertEquals(ALICE_ID, outgoing.callerId());
         assertEquals(BOB_ID, outgoing.calleeId());
         assertEquals(CallState.RINGING, outgoing.state());
 
-        IncomingCall incomingDto = new IncomingCall(CALL_ID, ALICE_ID, MediaType.VIDEO);
-        CallSession incoming = incomingDto.toDomain(BOB_ID, 1200L);
+        var incomingDto = new IncomingCall(CALL_ID, ALICE_ID, MediaType.VIDEO);
+        var incoming = incomingDto.toDomain(BOB_ID, 1200L);
         assertEquals(CallDirection.INCOMING, incoming.direction());
         assertEquals(ALICE_ID, incoming.callerId());
         assertEquals(BOB_ID, incoming.calleeId());
@@ -70,13 +70,13 @@ public class RemoteDtosTest {
 
     @Test
     public void signalingDtosAndAckFactoriesStoreExpectedValues() {
-        CallActionRequest action = new CallActionRequest(CALL_ID);
-        CallAccepted accepted = new CallAccepted(CALL_ID);
-        CallEnded ended = new CallEnded(CALL_ID, CallOutcome.ENDED);
-        SessionDescription offer = new SessionDescription(CALL_ID, "v=0\r\no=- 0 0 IN IP4 127.0.0.1");
-        IceCandidate candidate = new IceCandidate(CALL_ID, "candidate:1 1 UDP 2122252543", null, 0);
-        HealthStatus okHealth = new HealthStatus("OK");
-        HealthStatus downHealth = new HealthStatus("DOWN");
+        var action = new CallActionRequest(CALL_ID);
+        var accepted = new CallAccepted(CALL_ID);
+        var ended = new CallEnded(CALL_ID, CallOutcome.ENDED);
+        var offer = new SessionDescription(CALL_ID, "v=0\r\no=- 0 0 IN IP4 127.0.0.1");
+        var candidate = new IceCandidate(CALL_ID, "candidate:1 1 UDP 2122252543", null, 0);
+        var okHealth = new HealthStatus("OK");
+        var downHealth = new HealthStatus("DOWN");
 
         assertEquals(CALL_ID, action.callId());
         assertEquals(CALL_ID, accepted.callId());
@@ -87,17 +87,17 @@ public class RemoteDtosTest {
         assertTrue(okHealth.isHealthy());
         assertFalse(downHealth.isHealthy());
 
-        SignalingAck okAck = SignalingAck.success();
+        var okAck = SignalingAck.success();
         assertTrue(okAck.ok());
         assertNull(okAck.code());
         assertNull(okAck.callId());
 
-        SignalingAck makeCallAck = SignalingAck.success(CALL_ID);
+        var makeCallAck = SignalingAck.success(CALL_ID);
         assertTrue(makeCallAck.ok());
         assertNull(makeCallAck.code());
         assertEquals(CALL_ID, makeCallAck.callId());
 
-        SignalingAck failAck = SignalingAck.failure(SignalingErrorCode.USER_BUSY);
+        var failAck = SignalingAck.failure(SignalingErrorCode.USER_BUSY);
         assertFalse(failAck.ok());
         assertEquals(SignalingErrorCode.USER_BUSY, failAck.code());
         assertNull(failAck.callId());

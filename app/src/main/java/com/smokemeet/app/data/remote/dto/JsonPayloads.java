@@ -38,7 +38,7 @@ public final class JsonPayloads {
         if (keyValues.length % 2 != 0) {
             throw new IllegalArgumentException("keyValues must contain an even number of arguments");
         }
-        JSONObject json = new JSONObject();
+        var json = new JSONObject();
         for (int i = 0; i < keyValues.length; i += 2) {
             if (!(keyValues[i] instanceof String key)) {
                 throw new IllegalArgumentException("Field key at index " + i + " must be a String");
@@ -48,11 +48,7 @@ public final class JsonPayloads {
         return json;
     }
 
-    private static void putField(
-            @NotNull JSONObject json,
-            @NotNull String key,
-            @Nullable Object rawValue
-    ) {
+    private static void putField(@NotNull JSONObject json, @NotNull String key, @Nullable Object rawValue) {
         try {
             json.put(key, toJsonValue(rawValue));
         } catch (JSONException e) {
@@ -92,8 +88,8 @@ public final class JsonPayloads {
 
     @NotNull
     private static JSONObject mapToJsonObject(@NotNull Map<?, ?> map) {
-        JSONObject json = new JSONObject();
-        for (Map.Entry<?, ?> entry : map.entrySet()) {
+        var json = new JSONObject();
+        for (var entry : map.entrySet()) {
             if (entry.getKey() == null) {
                 throw new IllegalArgumentException("Payload map keys must not be null");
             }
@@ -104,7 +100,7 @@ public final class JsonPayloads {
 
     @NotNull
     private static JSONArray collectionToJsonArray(@NotNull Collection<?> collection) {
-        JSONArray array = new JSONArray();
+        var array = new JSONArray();
         for (Object item : collection) {
             array.put(toJsonValue(item));
         }

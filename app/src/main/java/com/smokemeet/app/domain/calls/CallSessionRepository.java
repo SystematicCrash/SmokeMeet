@@ -15,11 +15,7 @@ public interface CallSessionRepository {
      * Initiates an outgoing call to the target callee via the signaling server.
      */
     @Nullable
-    CallSession startCall(
-            @NotNull UUID callerId,
-            @NotNull UUID calleeId,
-            @NotNull MediaType mediaType
-    );
+    CallSession startCall(@NotNull UUID callerId, @NotNull UUID calleeId, @NotNull MediaType mediaType);
 
     /**
      * Accepts a ringing incoming call via the signaling server.
